@@ -1,0 +1,58 @@
+'use client';
+
+import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
+import { ReactNode, useRef, MouseEvent } from 'react';
+
+interface TiltCardProps {
+  children: ReactNode;
+  className?: string;
+  tiltStrength?: number;
+}
+
+export default function TiltCard({
+  children,
+  className = '',
+  tiltStrength = 15,
+}: TiltCardProps) {
+  const ref = useRef<HTMLDivElement>(null);
+  const x = useMotionValue(0.5);
+  const y = useMotionValue(0.5);
+
+  const springConfig = { damping: 20, stiffness: 100 };
+  const rotateX = useSpring(useTransform(y, [0, 1], [tiltStrength, -tiltStrength]), springConfig);
+  const rotateY = useSpring(useTransform(x, [0, 1], [-tiltStrength, tiltStrength]), springConfig);
+
+  const handleMouseMove = (e: MouseEvent<HTMLDivElement>) => {
+    if (!ref.current) return;
+
+    const rect = ref.current.getBoundingClientRect();
+    const mouseX = (e.clientX - rect.left) / rect.width;
+    const mouseY = (e.clientY - rect.top) / rect.height;
+
+    x.set(mouseX);
+    y.set(mouseY);
+  };
+
+  const handleMouseLeave = () => {
+    x.set(0.5);
+    y.set(0.5);
+  };
+
+  return (
+    <motion.div
+      ref={ref}
+      className={className}
+      onMouseMove={handleMouseMove}
+      onMouseLeave={handleMouseLeave}
+      style={{
+        rotateX,
+        rotateY,
+        transformStyle: 'preserve-3d',
+      }}
+      whileHover={{ scale: 1.02 }}
+      transition={{ duration: 0.3 }}
+    >
+      {children}
+    </motion.div>
+  );
+}
